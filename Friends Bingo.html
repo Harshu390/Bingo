@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Friends Bingo</title>
+<meta name="claude:search" content="A 1 to 25 bingo game for playing with friends. Each player gets a randomly shuffled 5x5 board, taps numbers to mark them, and completed lines light up the letters of BINGO.">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3ff;--ink:#17214d;--ball:#fff;--line:#b9c6ee;--mark:#e8336d;--on:#fff;--gold:#ffc83d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111838;--ink:#eef1ff;--ball:#1d2756;--line:#3b4a8c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111838;--ink:#eef1ff;--ball:#1d2756;--line:#3b4a8c}
+*{box-sizing:inherit;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;font-weight:900;text-align:center}
+main{max-width:420px;margin:0 auto;padding:24px 16px}
+section{display:flex;flex-direction:column;gap:18px}
+[hidden]{display:none}
+h1,h2{font-family:Bungee,Impact,sans-serif;font-weight:400}
+h1{font-size:3.2rem;line-height:1.05;margin:12vh 0 24px}
+button{font:inherit;color:var(--ink);background:var(--ball);border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.main{background:var(--mark);border-color:var(--mark);color:var(--on);font-size:1.2rem}
+#letters,#board{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#letters span{font:1.6rem Bungee,Impact,sans-serif;color:var(--line)}
+#letters span.lit{color:var(--mark);text-decoration:line-through}
+#board button{aspect-ratio:1;padding:0;border-radius:50%;font-size:1.4rem}
+#board button.on{background:var(--mark);border-color:var(--mark);color:var(--on)}
+#board button.win{box-shadow:0 0 0 4px var(--gold)}
+#status{min-height:1.6em;font-size:1.1rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+  <h1>Friends Bingo</h1>
+  <button class="main" id="play">Play</button>
+  <button id="exit">Exit</button>
+</section>
+
+<section id="game" hidden>
+  <div id="letters" aria-label="Lines completed"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+  <div id="board"></div>
+  <p id="status" aria-live="polite"></p>
+  <button class="main" id="fresh">New board</button>
+  <div class="row"><button id="clear">Clear marks</button><button id="back">Main menu</button></div>
+</section>
+
+<section id="bye" hidden>
+  <h1>Thanks for playing</h1>
+  <p>You can close this tab now.</p>
+  <button id="again">Back to main menu</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const board=$('board');
+const lines=[];
+for(let i=0;i<5;i++){
+  lines.push([0,1,2,3,4].map(j=>i*5+j));
+  lines.push([0,1,2,3,4].map(j=>j*5+i));
+}
+lines.push([0,6,12,18,24],[4,8,12,16,20]);
+
+function show(id){['home','game','bye'].forEach(s=>$(s).hidden=s!==id)}
+
+function update(){
+  const cells=[...board.children];
+  cells.forEach(c=>c.classList.remove('win'));
+  const done=lines.filter(l=>l.every(i=>cells[i].classList.contains('on')));
+  done.forEach(l=>l.forEach(i=>cells[i].classList.add('win')));
+  [...$('letters').children].forEach((s,i)=>s.classList.toggle('lit',i<done.length));
+  $('status').textContent=done.length>=5?'BINGO! You win!':done.length?done.length+' of 5 lines done':'Tap each number as it is called';
+}
+
+function newBoard(){
+  const n=Array.from({length:25},(_,i)=>i+1);
+  for(let i=24;i>0;i--){const j=Math.floor(Math.random()*(i+1));[n[i],n[j]]=[n[j],n[i]]}
+  board.replaceChildren(...n.map(v=>{
+    const b=document.createElement('button');
+    b.textContent=v;
+    b.setAttribute('aria-pressed','false');
+    b.onclick=()=>{b.setAttribute('aria-pressed',b.classList.toggle('on'));update()};
+    return b;
+  }));
+  update();
+}
+
+$('play').onclick=()=>{newBoard();show('game')};
+$('fresh').onclick=newBoard;
+$('clear').onclick=()=>{[...board.children].forEach(c=>{c.classList.remove('on');c.setAttribute('aria-pressed','false')});update()};
+$('back').onclick=()=>show('home');
+$('exit').onclick=()=>{show('bye');window.close()};
+$('again').onclick=()=>show('home');
+</script>
+</body>
+</html>
